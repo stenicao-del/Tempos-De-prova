@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking Global - Capivara Clube</title>
+    <style>
+        /* MANTENHA TODO O SEU CSS ORIGINAL AQUI */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            min-height: 100vh;
+            background-image: url('https://source.unsplash.com/1600x900/?racing,track,circuit');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-blend-mode: overlay;
+        }
+        .dashboard-container {
+            width: 100%;
+            max-width: 1200px;
+            background-color: rgba(18, 18, 18, 0.85);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 2.8em;
+            color: #4CAF50;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+            margin: 0;
+            font-weight: bold;
+        }
+        /* REMOVEMOS O STATUS DA CONEXÃO MQTT */
+        /* REMOVEMOS AS CAIXAS DE TEMPO FINAL (P1 e P2) */
+        /* MANTENHA O CSS PARA RECORD BOX, KING BOX E RANKING */
+        .live-section {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .record-box, .king-box {
+            background-color: #1e1e1e;
+            border: 2px solid #333;
+            border-radius: 15px;
+            padding: 20px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            cursor: default;
+        }
+        .king-box {
+            max-width: 950px;
+            background-color: #2b2b2b;
+            border-color: #FFC107;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .king-box h2 {
+            color: #FFC107;
+            font-size: 2.2em;
+            font-weight: bold;
+        }
+        .king-info .tempo {
+            font-size: 4em;
+            font-weight: bold;
+            color: #FFC107;
+            font-family: 'Courier New', Courier, monospace;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        .king-info .piloto-info {
+            font-size: 1.6em;
+            color: #4CAF50;
+            margin: 10px 0;
+        }
+        .king-info .pista-record {
+            font-size: 1.2em;
+            font-style: italic;
+            color: #e0e0e0;
+        }
+        .record-box.new-record, .king-box.new-record {
+            border-color: #FFC107;
+            box-shadow: 0 0 25px rgba(255, 193, 7, 0.8);
+            animation: flashBorder 1.5s infinite alternate, scaleUp 0.5s ease-in-out;
+        }
+        @keyframes flashBorder {
+            0%, 100% { border-color: #FFC107; }
+            50% { border-color: #ff5722; }
+        }
+        @keyframes scaleUp {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .record-box h2 {
+            margin: 0 0 10px;
+            font-size: 1.6em;
+            color: #4CAF50;
+        }
+        .record-display {
+            font-size: 4em;
+            font-weight: bold;
+            color: #FFC107;
+            font-family: 'Courier New', Courier, monospace;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+        .record-info {
+            font-size: 1.2em;
+            margin-top: 5px;
+            color: #fff;
+        }
+        .ranking-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .category-ranking {
+            background-color: #1e1e1e;
+            border: 2px solid #333;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+        .category-ranking h2 {
+            background-color: #333;
+            color: #4CAF50;
+            margin: 0;
+            padding: 15px;
+            text-align: center;
+            font-size: 1.8em;
+            font-weight: bold;
+            border-bottom: 2px solid #4CAF50;
+        }
+        .category-ranking table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 1em;
+        }
+        .category-ranking th, .category-ranking td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+            transition: background-color 0.3s;
+        }
+        .category-ranking th {
+            background-color: #444;
+            color: #e0e0e0;
+            font-size: 1.1em;
+            text-transform: uppercase;
+        }
+        .category-ranking tr:nth-child(even) {
+            background-color: #2a2a2a;
+        }
+        .category-ranking tr:hover {
+            background-color: #383838;
+        }
+        .category-ranking td:nth-child(6) {
+            font-weight: bold;
+            color: #FFC107;
+        }
+        .category-filter {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .category-filter label, .category-filter select {
+            font-size: 1.2em;
+            color: #e0e0e0;
+        }
+        .category-filter select {
+            background-color: #333;
+            border: 1px solid #555;
+            padding: 8px 12px;
+            border-radius: 5px;
+            color: #e0e0e0;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .category-filter select:focus {
+            border-color: #4CAF50;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        @media (max-width: 768px) {
+            .live-section {
+                flex-direction: column;
+                align-items: center;
+            }
+            .record-box, .king-box {
+                max-width: 100%;
+            }
+            h1 {
+                font-size: 2em;
+            }
+            .record-display {
+                font-size: 3em;
+            }
+            .king-info .tempo {
+                font-size: 3em;
+            }
+            .king-info .piloto-info {
+                font-size: 1.2em;
+            }
+            .king-info .pista-record {
+                font-size: 1em;
+            }
+            .category-ranking th:nth-child(4), 
+            .category-ranking td:nth-child(4), 
+            .category-ranking th:nth-child(5), 
+            .category-ranking td:nth-child(5) { 
+                display: none; 
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header>
+            <h1>Capivara Clube - Ranking Global</h1>
+            </header>
+
+        <div class="live-section">
+            <div class="record-box" id="record-pista1-box">
+                <h2>RECORD PISTA 1</h2>
+                <div id="record-pista1-time" class="record-display">0.000s</div>
+                <div id="record-pista1-info" class="record-info">Aguardando...</div>
+            </div>
+            <div class="record-box" id="record-pista2-box">
+                <h2>RECORD PISTA 2</h2>
+                <div id="record-pista2-time" class="record-display">0.000s</div>
+                <div id="record-pista2-info" class="record-info">Aguardando...</div>
+            </div>
+        </div>
+
+        <div class="live-section">
+            <div class="king-box">
+                <h2>REI DA PISTA</h2>
+                <div class="king-info">
+                    <div id="king-time" class="tempo">0.000s</div>
+                    <div id="king-piloto-info" class="piloto-info"></div>
+                    <div id="king-track" class="pista-record"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="category-filter">
+            <label for="categoria">Filtrar por Categoria:</label>
+            <select id="categoria" onchange="updateRanking()"></select>
+        </div>
+
+        <div class="ranking-section">
+            <div class="category-ranking">
+                <h2>Ranking</h2>
+                <div class="table-container">
+                    <table id="ranking-table">
+                        <thead>
+                            <tr>
+                                <th>Posição</th>
+                                <th>Nome</th>
+                                <th>Categoria</th>
+                                <th>Melhor Tempo P1</th>
+                                <th>Melhor Tempo P2</th>
+                                <th>Somatória</th>
+                                <th>Diferença</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ranking-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        // ESTA URL É O SEU PONTO DE ACESSO GLOBAL
+        const googleScriptURL = "https://script.google.com/macros/s/AKfycbx6BbQbgdffb_sVon5PSu6M1EK-2_qN2aNbLbzAat_Vx8Kuvv-mVckZI9Kp7Cdd08E/exec";
+        
+        // REMOVIDO: Variáveis MQTT
+
+        const elements = {
+            // REMOVIDO: connectionStatus, pista1Time, pista2Time (relacionados a MQTT)
+            rankingBody: document.getElementById('ranking-body'),
+            categoriaSelect: document.getElementById('categoria'),
+            recordPista1Time: document.getElementById('record-pista1-time'),
+            recordPista2Time: document.getElementById('record-pista2-time'),
+            recordPista1Box: document.getElementById('record-pista1-box'),
+            recordPista2Box: document.getElementById('record-pista2-box'),
+            recordPista1Info: document.getElementById('record-pista1-info'),
+            recordPista2Info: document.getElementById('record-pista2-info'),
+            kingTime: document.getElementById('king-time'),
+            kingPilotoInfo: document.getElementById('king-piloto-info'),
+            kingTrack: document.getElementById('king-track')
+        };
+        
+        // Variável de estado para rastrear os records e permitir a animação
+        // IMPORTANTE: Mantenha o estado dos records para a animação
+        const pistaRecords = {
+            pista1: { record: Infinity, boxEl: elements.recordPista1Box },
+            pista2: { record: Infinity, boxEl: elements.recordPista2Box }
+        };
+
+        // REMOVIDO: client.on('connect'), client.on('error'), client.on('message')
+
+        async function updateRanking() {
+            try {
+                const response = await fetch(googleScriptURL);
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status} - ${response.statusText}`);
+                }
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(`Erro do Apps Script: ${data.error}`);
+                }
+                
+                // --- LÓGICA DE AGREGAÇÃO E CORREÇÃO (MANTIDA) ---
+                const competidores = {};
+                
+                data.forEach(item => {
+                    
+                    if (item.tempo_p1 > 0 && item.id_p1) {
+                        const id = item.id_p1;
+                        const nome = item.nome_p1;
+                        const categoria = item.categoria_p1;
+
+                        if (!competidores[id]) {
+                            competidores[id] = { nome: nome, categoria: categoria, melhorTempoP1: Infinity, melhorTempoP2: Infinity };
+                        }
+                        competidores[id].melhorTempoP1 = Math.min(competidores[id].melhorTempoP1, item.tempo_p1);
+                        
+                        if (nome) competidores[id].nome = nome;
+                        if (categoria) competidores[id].categoria = categoria;
+                    }
+
+                    if (item.tempo_p2 > 0 && item.id_p2) {
+                        const id = item.id_p2;
+                        const nome = item.nome_p2;
+                        const categoria = item.categoria_p2;
+
+                        if (!competidores[id]) {
+                            competidores[id] = { nome: nome, categoria: categoria, melhorTempoP1: Infinity, melhorTempoP2: Infinity };
+                        }
+                        competidores[id].melhorTempoP2 = Math.min(competidores[id].melhorTempoP2, item.tempo_p2);
+                        
+                        if (nome) competidores[id].nome = nome;
+                        if (categoria) competidores[id].categoria = categoria;
+                    }
+                });
+                
+                // Encontrando o Rei da Pista e Records de Pista (MANTIDA)
+                let kingOfTheTrack = { tempo: Infinity, nome: '', categoria: '', pista: '' };
+                const records = { pista1: { tempo: Infinity, nome: '', categoria: '' }, pista2: { tempo: Infinity, nome: '', categoria: '' } };
+
+                data.forEach(item => {
+                    if (item.tempo_p1 > 0) {
+                        if (item.tempo_p1 < kingOfTheTrack.tempo) {
+                            kingOfTheTrack = { tempo: item.tempo_p1, nome: item.nome_p1, categoria: item.categoria_p1, pista: 'Pista 1' };
+                        }
+                        if (item.tempo_p1 < records.pista1.tempo) {
+                            records.pista1 = { tempo: item.tempo_p1, nome: item.nome_p1, categoria: item.categoria_p1 };
+                        }
+                    }
+                    if (item.tempo_p2 > 0) {
+                        if (item.tempo_p2 < kingOfTheTrack.tempo) {
+                            kingOfTheTrack = { tempo: item.tempo_p2, nome: item.nome_p2, categoria: item.categoria_p2, pista: 'Pista 2' };
+                        }
+                        if (item.tempo_p2 < records.pista2.tempo) {
+                            records.pista2 = { tempo: item.tempo_p2, nome: item.nome_p2, categoria: item.categoria_p2 };
+                        }
+                    }
+                });
+                
+                // Função para verificar e animar o recorde (MANTIDA)
+                const checkAndAnimateRecord = (newTime, pistaId, timeEl, infoEl) => {
+                    const pista = pistaRecords[pistaId];
+                    if (newTime !== Infinity) {
+                        timeEl.textContent = newTime.toFixed(3) + 's';
+                        if (newTime < pista.record) {
+                            pista.record = newTime;
+                            pista.boxEl.classList.add('new-record');
+                            setTimeout(() => {
+                                pista.boxEl.classList.remove('new-record');
+                            }, 3000);
+                        }
+                    } else {
+                        timeEl.textContent = '0.000s';
+                        infoEl.textContent = 'Aguardando...';
+                    }
+                };
+                
+                // ----------------- ATUALIZAÇÃO DA EXIBIÇÃO (MANTIDA) -----------------
+                
+                if (kingOfTheTrack.tempo !== Infinity) {
+                    elements.kingTime.textContent = kingOfTheTrack.tempo.toFixed(3) + 's';
+                    elements.kingPilotoInfo.textContent = `${kingOfTheTrack.nome} - ${kingOfTheTrack.categoria}`;
+                    elements.kingTrack.textContent = kingOfTheTrack.pista;
+                } else {
+                    elements.kingTime.textContent = '0.000s';
+                    elements.kingPilotoInfo.textContent = 'Aguardando tempos...';
+                    elements.kingTrack.textContent = '';
+                }
+
+                checkAndAnimateRecord(records.pista1.tempo, 'pista1', elements.recordPista1Time, elements.recordPista1Info);
+                checkAndAnimateRecord(records.pista2.tempo, 'pista2', elements.recordPista2Time, elements.recordPista2Info);
+                
+                if (records.pista1.tempo !== Infinity) elements.recordPista1Info.textContent = `${records.pista1.nome} - ${records.pista1.categoria}`;
+                if (records.pista2.tempo !== Infinity) elements.recordPista2Info.textContent = `${records.pista2.nome} - ${records.pista2.categoria}`;
+
+                // Prepara o Ranking (MANTIDA)
+                let rankingArray = Object.values(competidores)
+                    .filter(c => c.melhorTempoP1 !== Infinity && c.melhorTempoP2 !== Infinity)
+                    .map(c => ({
+                        ...c,
+                        somaMelhoresTempos: c.melhorTempoP1 + c.melhorTempoP2
+                    }))
+                    .sort((a, b) => a.somaMelhoresTempos - b.somaMelhoresTempos);
+
+                // Atualiza o filtro de categorias (MANTIDA)
+                const categorias = new Set(Object.values(competidores).map(c => c.categoria).filter(c => c));
+                const categoriasArray = ['TODOS', ...Array.from(categorias).sort()];
+                const categoriaSelecionada = elements.categoriaSelect.value;
+                
+                elements.categoriaSelect.innerHTML = categoriasArray.map(c => 
+                    `<option value="${c}" ${c === categoriaSelecionada ? 'selected' : ''}>${c}</option>`
+                ).join('');
+
+                // Aplica filtro de categoria (MANTIDA)
+                const filtroAtual = elements.categoriaSelect.value;
+                if (filtroAtual && filtroAtual !== 'TODOS') {
+                    rankingArray = rankingArray.filter(c => c.categoria === filtroAtual);
+                }
+
+                // Renderiza a Tabela (MANTIDA)
+                elements.rankingBody.innerHTML = '';
+                
+                if (rankingArray.length > 0) {
+                    const melhorTempoTotal = rankingArray[0].somaMelhoresTempos;
+                    rankingArray.forEach((competidor, index) => {
+                        const diferenca = competidor.somaMelhoresTempos - melhorTempoTotal;
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${index + 1}</td>
+                            <td>${competidor.nome}</td>
+                            <td>${competidor.categoria}</td>
+                            <td>${competidor.melhorTempoP1.toFixed(3) + 's'}</td>
+                            <td>${competidor.melhorTempoP2.toFixed(3) + 's'}</td>
+                            <td>${competidor.somaMelhoresTempos.toFixed(3) + 's'}</td>
+                            <td>${diferenca > 0 ? '+' + diferenca.toFixed(3) + 's' : '-'}</td>
+                        `;
+                        elements.rankingBody.appendChild(row);
+                    });
+                } else {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td colspan="7" style="text-align: center; color: #999;">Nenhum competidor com tempos registrados para ambas as pistas na categoria selecionada.</td>`;
+                    elements.rankingBody.appendChild(row);
+                }
+
+            } catch (error) {
+                console.error("Falha na requisição ao Google Apps Script:", error);
+            }
+        }
+        
+        // Mantém a atualização a cada 3 segundos
+        setInterval(updateRanking, 3000); 
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            updateRanking();
+        });
+    </script>
+</body>
+</html>
